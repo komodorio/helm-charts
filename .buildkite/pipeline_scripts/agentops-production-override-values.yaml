@@ -1,0 +1,12 @@
+# agentops-production only: applied after production-values.yaml by update_agent.sh.
+# The chart prefers on-demand nodes and one admission-controller replica per node, and this cluster's
+# Karpenter treats both as hard rules (PREFERENCE_POLICY=Respect). With only untainted spot nodes to
+# share, it kept two 8 vCPU on-demand nodes in the `default` pool just for these 2 pods.
+# The cp nodes are on-demand with free room, so let the replicas use them.
+components:
+  admissionController:
+    tolerations:
+      - key: komodor.io/cp
+        operator: Equal
+        value: "true"
+        effect: NoSchedule
