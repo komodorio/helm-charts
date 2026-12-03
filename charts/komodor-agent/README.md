@@ -2,7 +2,7 @@
 
 Watches and sends kubernetes resource-related events
 
-![AppVersion: 0.2.250](https://img.shields.io/badge/AppVersion-0.2.250-informational?style=flat-square)
+![AppVersion: 0.2.251](https://img.shields.io/badge/AppVersion-0.2.251-informational?style=flat-square)
 
 ## TL;DR;
 
