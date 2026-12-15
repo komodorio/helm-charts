@@ -23,6 +23,8 @@ allowedResources:
 
 components:
   komodorDaemonWindows:
+    # The Windows test nodes in production were removed (komodorio/infra#1449), so skip the Windows daemonset.
+    enabled: false
     tolerations:
       - key: Windows
         operator: Exists
