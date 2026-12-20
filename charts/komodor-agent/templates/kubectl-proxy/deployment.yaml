@@ -37,6 +37,8 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
     spec:
+      serviceAccountName: {{ include "komodorAgent.fullname" . }}-proxy
+      automountServiceAccountToken: false
       priorityClassName: {{ .Values.components.komodorKubectlProxy.priorityClassName | default (printf "%s-kubectl-proxy-high-priority" (include "komodor.truncatedReleaseName" .)) }}
       {{- with .Values.components.komodorKubectlProxy.affinity }}
       affinity:
@@ -56,7 +58,7 @@ spec:
           imagePullPolicy: {{ .Values.pullPolicy }}
           command: ["/init.sh"]
           ports:
-            - containerPort: 443
+            - containerPort: 8443
               protocol: TCP
           {{- with .Values.components.komodorKubectlProxy.resources }}
           resources:
@@ -73,6 +75,13 @@ spec:
               name: komodor-kubectl-proxy-init-script
               subPath: init.sh
               readOnly: true
+            # writable paths so nginx runs as any user, also with a read-only root filesystem
+            - mountPath: /etc/nginx/ssl
+              name: nginx-ssl
+            - mountPath: /var/cache/nginx
+              name: nginx-cache
+            - mountPath: /var/run
+              name: nginx-run
       dnsPolicy: ClusterFirst
       restartPolicy: Always
       schedulerName: default-scheduler
@@ -87,4 +96,10 @@ spec:
           configMap:
             name: kubectl-proxy-init-script
             defaultMode: 493
+        - name: nginx-ssl
+          emptyDir: {}
+        - name: nginx-cache
+          emptyDir: {}
+        - name: nginx-run
+          emptyDir: {}
 {{- end }}
