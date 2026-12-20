@@ -11,7 +11,7 @@ data:
       resolver kube-dns.kube-system.svc.cluster.local valid=10s;
 
       server {
-        listen 443 ssl;
+        listen 8443 ssl;
         server_name localhost;
 
         ssl_certificate     /etc/nginx/ssl/tls.crt;
