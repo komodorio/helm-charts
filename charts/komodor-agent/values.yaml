@@ -36,9 +36,9 @@ global:
   securityContext: {}
 
 # telegrafImageVersion -- (string) Telegraf version to be used
-telegrafImageVersion: &telegrafVersion v2.0.95-alpine
+telegrafImageVersion: &telegrafVersion v2.0.97-alpine
 # telegrafWindowsImageVersion -- (string) Telegraf version to be used for windows
-telegrafWindowsImageVersion: &telegrafWindowsVersion v2.0.95
+telegrafWindowsImageVersion: &telegrafWindowsVersion v2.0.97
 # admissionControllerVersion -- (string) Admission controller version to be used
 admissionControllerVersion: &acVersion 0.1.84
 
@@ -442,7 +442,7 @@ components:
     # @default -- see sub-values
     image:
       name: nginx
-      tag: 1.31.10-alpine3.24-slim-patch1
+      tag: 1.31.11-alpine3.24-slim
     # components.komodorKubectlProxy.resources -- Set custom resources to the komodor kubectl proxy container
     resources: {}
     # components.komodorKubectlProxy.PriorityClassValue -- Set the priority class value for the komodor kubectl proxy deployment
@@ -744,7 +744,7 @@ components:
       # components.komodorDaemon.opentelemetry.image -- Override the OpenTelemetry collector image name or tag.
       image:
         name: komodor-otel-collector
-        tag: 0.1.19
+        tag: 0.1.20
       # components.komodorDaemon.opentelemetry.resources -- Set custom resources to the OpenTelemetry collector container
       resources:
         limits:
