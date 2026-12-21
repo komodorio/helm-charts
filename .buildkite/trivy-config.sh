@@ -2,7 +2,7 @@
 # IaC scan (komodorio/infra#944): `trivy config` on the rendered charts, failing
 # only on HIGH/CRITICAL findings the PR's merge base doesn't already have.
 # Existing findings (broad watcher RBAC etc.) don't re-fail here.
-# PR builds only (see pipeline.yml). Local: BASE=origin/master .buildkite/trivy-config.sh
+# Non-master builds only (see pipeline.yml): helm-charts builds the pushed branch, not the PR. Local: BASE=origin/master .buildkite/trivy-config.sh
 set -euo pipefail
 
 IMAGE="aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
