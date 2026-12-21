@@ -16,6 +16,12 @@ steps:
     if: build.message !~ /feat\(OSS.+\):/i
     retry: *retry
 
+  - label: ":shield: trivy config (new findings)"
+    command: .buildkite/trivy-config.sh
+    agents:
+      builder: "builder-dind-agent"
+    if: build.message !~ /feat\(OSS.+\):/i && build.pull_request.id != null
+
   - label: ":memo: Test bump version script"
     command: bats .buildkite/pipeline_scripts_tests/*.bat
     agents:
