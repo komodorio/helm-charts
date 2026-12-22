@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -ex
+set -e
 
 SCRIPT_DIR=$(dirname $(realpath "$0"))
 source "$SCRIPT_DIR/common.sh"

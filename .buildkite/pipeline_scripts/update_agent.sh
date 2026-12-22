@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -ex
+set -e
 
 environment="$1"
 if [ -z "$environment" ]; then
@@ -54,7 +54,7 @@ fi
 # the real install below (which passes every required flag) do the work. Clusters that already have
 # the release are completely unaffected — same two commands, same order, same output.
 if helm get values "$RELEASE_NAME" -n "${NAMESPACE}" > current-values.yaml 2>/dev/null; then
-  helm upgrade --install "${RELEASE_NAME}"  komodorio/komodor-agent -n "${NAMESPACE}" --create-namespace -f current-values.yaml  --dry-run
+  helm upgrade --install "${RELEASE_NAME}"  komodorio/komodor-agent -n "${NAMESPACE}" --create-namespace -f current-values.yaml --dry-run > /dev/null
 else
   echo "No existing '${RELEASE_NAME}' release in ${NAMESPACE} — first install on this cluster; skipping the values-preservation dry-run."
   : > current-values.yaml
