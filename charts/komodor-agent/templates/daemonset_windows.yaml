@@ -21,6 +21,7 @@ spec:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/credentials: {{ include "komodorAgent.credentialsChecksum" . }}
         {{- if not (empty (((.Values.components).komodorDaemonWindows).podAnnotations)) }}
         {{- toYaml .Values.components.komodorDaemonWindows.podAnnotations | trim | nindent 8 }}
         {{- end }}

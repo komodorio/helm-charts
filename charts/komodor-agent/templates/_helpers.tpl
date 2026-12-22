@@ -222,3 +222,39 @@ valueFrom:
     key: {{ default "publicApiKey" .Values.publicApiKeySecretKey }}
     {{- end }}
 {{- end }}
+
+{{/*
+All chart values as YAML, with credentials masked. The agent reports this dump to Komodor as
+`installed-values`, and any reader of the ConfigMap can see it. Works on a copy: other templates
+need the real values. Unset values stay unset.
+*/}}
+{{- define "komodorAgent.redactedValues" -}}
+{{- $values := deepCopy .Values -}}
+{{- range $key := list "apiKey" "publicApiKey" -}}
+  {{- if get $values $key -}}
+    {{- $_ := set $values $key "REDACTED" -}}
+  {{- end -}}
+{{- end -}}
+{{- $staticTlsCertData := default dict (((($values.capabilities).admissionController).webhookServer).staticTlsCertData) -}}
+{{- if $staticTlsCertData.tlsKey -}}
+  {{- $_ := set $staticTlsCertData "tlsKey" "REDACTED" -}}
+{{- end -}}
+{{/* Proxy URLs: mask only user:password@, the host is useful for support */}}
+{{- $proxy := default dict $values.proxy -}}
+{{- range $key := list "http" "https" -}}
+  {{- with get $proxy $key -}}
+    {{- $_ := set $proxy $key (regexReplaceAll "^([a-zA-Z][a-zA-Z0-9+.-]*://)?.*@" (toString .) "${1}REDACTED@") -}}
+  {{- end -}}
+{{- end -}}
+{{- toYaml $values -}}
+{{- end -}}
+
+{{/*
+Checksum of the Secrets this chart creates for the API keys. The agent reads the keys from env vars,
+so the pods must restart when a key changes, and checksum/config does not cover the masked keys.
+*/}}
+{{- define "komodorAgent.credentialsChecksum" -}}
+{{- $apiKey := include (print .Template.BasePath "/secret-credentials.yaml") . -}}
+{{- $publicApiKey := include (print .Template.BasePath "/secret-public-api-key.yaml") . -}}
+{{- print $apiKey $publicApiKey | sha256sum -}}
+{{- end -}}
