@@ -11,6 +11,8 @@ metadata:
     {{ toYaml .Values.components.admissionController.annotations | nindent 4 }}
 spec:
   replicas: {{ .Values.components.admissionController.replicas }}
+  # Longer than the startupProbe budget, so a slow but healthy start is not reported as a failed rollout.
+  progressDeadlineSeconds: 900
   selector:
     matchLabels:
       {{- include "komodorAgent.admissionController.selectorLabels" . | nindent 6 }}
@@ -45,11 +47,24 @@ spec:
             - name: https
               containerPort: {{ include "komodorAgent.admissionController.servicePort" . }}
               protocol: TCP
+          # /healthz is served only after the initial informer cache sync, which can take minutes.
+          # Liveness and readiness start after the first success. Allows up to 10 minutes.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: https
+              scheme: HTTPS
+            periodSeconds: 5
+            failureThreshold: 120
+          # A remote configuration change stops the webhook server and syncs the caches again in the same container,
+          # where startupProbe no longer applies. Allows about 2 minutes.
           livenessProbe:
             httpGet:
               path: /healthz
               port: https
               scheme: HTTPS
+            periodSeconds: 10
+            failureThreshold: 12
           readinessProbe:
             httpGet:
               path: /healthz

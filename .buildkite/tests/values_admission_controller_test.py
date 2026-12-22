@@ -9,6 +9,21 @@ FAKE_TLS_KEY = base64.b64encode(b"test-tls-key").decode()
 FAKE_CA_CERT = base64.b64encode(b"test-ca-cert").decode()
 
 
+def test_probes_leave_time_for_informer_cache_sync():
+    # /healthz refuses connections until the informer caches are synced, on startup and again after a remote
+    # configuration change, so neither probe may give up within the Kubernetes default of 30 seconds.
+    spec = get_yaml_from_helm_template("test=test", "Deployment", "helm-test-komodor-agent-admission-controller", "spec")
+    container = spec["template"]["spec"]["containers"][0]
+
+    def budget_seconds(probe):
+        return container[probe]["periodSeconds"] * container[probe]["failureThreshold"]
+
+    assert budget_seconds("startupProbe") == 600
+    assert budget_seconds("livenessProbe") == 120
+    assert spec["progressDeadlineSeconds"] > budget_seconds("startupProbe")
+    assert container["startupProbe"]["httpGet"] == container["livenessProbe"]["httpGet"]
+
+
 def test_static_tls_cert_data_uses_provided_values():
     values_file = f"""
 capabilities:
