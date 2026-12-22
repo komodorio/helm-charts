@@ -10,3 +10,6 @@ venv/
 **/helm-docs
 .claude/**
 .devswarm-temp/
+
+# trivy-config.sh base checkout
+.trivy-base
