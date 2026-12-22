@@ -126,6 +126,14 @@ class TestGeneratedCertAcrossUpgrades:
         self.helm("upgrade")
         assert self.state() == before
 
+    def test_upgrade_with_new_api_key_restarts_the_pods_and_keeps_the_cert(self):
+        # The key is an env var from a Secret, so running pods keep the old one until they restart.
+        certs, template = self.state()
+        self.helm("upgrade", "--set apiKey=11111111-1111-1111-1111-111111111111")
+        new_certs, new_template = self.state()
+        assert new_certs == certs
+        assert new_template != template
+
     def test_upgrade_regenerates_cert_when_reuse_is_disabled(self):
         certs, template = self.state()
         self.helm("upgrade", f"--set {self.REUSE_FLAG}=false")
