@@ -23,8 +23,9 @@ components:
     tolerations:
       - operator: Exists
   komodorAgent:
+    # A label set by infra on this node group only. Not the node group name: that changes on every replacement.
     nodeSelector: &base
-      eks.amazonaws.com/nodegroup: kaop-onprem-base
+      kaop.komodor.com/capacity: on-demand
   komodorMetrics:
     tolerations: []
     nodeSelector: *base
