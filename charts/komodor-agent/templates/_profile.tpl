@@ -4,7 +4,7 @@ applyProfile resolves `--set profile=<name>` into concrete chart values.
 Three rules govern what a profile is allowed to do:
 
   1. It only ever sets values. It never deletes a key and never writes null.
-     `installed-values.yaml` below is a verbatim dump of .Values that is sent to Komodor, and
+     `installed-values.yaml` is a dump of .Values (credentials masked) that is sent to Komodor, and
      the backend type-asserts on `capabilities.*` — a null there reads as "capability on" for
      every mutating action type and silently disables right-sizing.
 

@@ -79,4 +79,4 @@ data:
     {{- end }}
     {{- end }}
   installed-values.yaml: |
-    {{ toYaml .Values | nindent 4 }}
+    {{ include "komodorAgent.redactedValues" . | nindent 4 }}

@@ -1,6 +1,11 @@
+from base64 import b64encode
+
+import pytest
+import yaml
+
 from config import API_KEY_B64, NAMESPACE, RELEASE_NAME
 from helpers.utils import cmd, get_filename_as_cluster_name
-from helpers.helm_helper import helm_agent_install,  get_yaml_from_helm_template
+from helpers.helm_helper import helm_agent_install, helm_agent_template, get_yaml_from_helm_template
 from helpers.kubernetes_helper import create_namespace, create_secret, create_service_account
 from fixtures import setup_cluster, kube_client, cleanup_agent_from_cluster
 
@@ -81,3 +86,97 @@ def test_image_pull_secret_for_service_account():
     image_pull_secret = get_yaml_from_helm_template(set_command, "ServiceAccount", service_account_name, "imagePullSecrets")
 
     assert image_pull_secret[0]["name"] == value, f"Expected {value} in imagePullSecrets {image_pull_secret[0]['name']}"
+
+
+# Not API_KEY: in CI it is a real key, and a failed assertion prints the values it compared.
+FAKE_API_KEY = "fake-agent-key"
+FAKE_PUBLIC_API_KEY = "fake-public-api-key"
+ALL_SECRETS_VALUES = f"""
+publicApiKey: {FAKE_PUBLIC_API_KEY}
+proxy:
+  http: http://proxy-user:http-p@ss@proxy.example:8080
+  https: proxy-user:https-pass@proxy.example:8443
+capabilities:
+  klaudiaIntegrationSync:
+    enabled: true
+  kubectlProxy:
+    enabled: true
+  admissionController:
+    webhookServer:
+      staticTlsCertData:
+        tlsCert: ZmFrZS1jZXJ0
+        tlsKey: ZmFrZS1rZXk=
+        caCert: ZmFrZS1jYQ==
+"""
+
+
+def render(values_file="", settings=""):
+    output, exit_code = helm_agent_template(additional_settings=f"--set apiKey={FAKE_API_KEY} {settings}",
+                                            values_file=values_file)
+    assert exit_code == 0, f"helm template failed, output: {output}"
+    return [doc for doc in yaml.safe_load_all(output) if doc]
+
+
+def find(documents, kind, name):
+    return next(doc for doc in documents if doc["kind"] == kind and doc["metadata"]["name"] == name)
+
+
+def installed_values(documents):
+    return yaml.safe_load(find(documents, "ConfigMap", "komodor-agent-config")["data"]["installed-values.yaml"])
+
+
+def test_credentials_are_not_written_to_any_configmap():
+    config_maps = [doc for doc in render(ALL_SECRETS_VALUES) if doc["kind"] == "ConfigMap"]
+    assert len(config_maps) > 1
+
+    for config_map in config_maps:
+        for secret in (FAKE_API_KEY, FAKE_PUBLIC_API_KEY, "http-p@ss", "https-pass", "ZmFrZS1rZXk="):
+            assert secret not in yaml.safe_dump(config_map), f"{secret} found in {config_map['metadata']['name']}"
+
+
+def test_installed_values_mask_only_the_credentials():
+    values = installed_values(render(ALL_SECRETS_VALUES))
+
+    assert values["apiKey"] == "REDACTED"
+    assert values["publicApiKey"] == "REDACTED"
+    assert values["proxy"]["http"] == "http://REDACTED@proxy.example:8080"
+    assert values["proxy"]["https"] == "REDACTED@proxy.example:8443"
+    assert values["capabilities"]["admissionController"]["webhookServer"]["staticTlsCertData"] == {
+        "tlsCert": "ZmFrZS1jZXJ0", "tlsKey": "REDACTED", "caCert": "ZmFrZS1jYQ=="}
+
+
+def test_installed_values_keep_unset_credentials_and_plain_proxy():
+    values = installed_values(render(settings="--set apiKey=null --set apiKeySecret=my-secret "
+                                              "--set proxy.https=https://proxy.example:8443"))
+
+    assert values.get("apiKey") is None
+    assert values["apiKeySecret"] == "my-secret"
+    assert values.get("publicApiKey") is None
+    assert values["proxy"].get("http") is None
+    assert values["proxy"]["https"] == "https://proxy.example:8443"
+
+
+def test_other_resources_get_the_real_credentials():
+    documents = render(ALL_SECRETS_VALUES, "--set proxy.enabled=true")
+
+    assert find(documents, "Secret", "komodor-agent-secret")["data"]["apiKey"] == b64encode(FAKE_API_KEY.encode()).decode()
+    deployment = find(documents, "Deployment", f"{RELEASE_NAME}-komodor-agent")
+    watcher = next(c for c in deployment["spec"]["template"]["spec"]["containers"] if c["name"] == "k8s-watcher")
+    env = {e["name"]: e.get("value") for e in watcher["env"]}
+    assert env["KOMOKW_HTTP_PROXY"] == "http://proxy-user:http-p@ss@proxy.example:8080"
+
+
+@pytest.mark.parametrize("key", ["apiKey", "publicApiKey"])
+def test_pods_restart_when_a_key_changes(key):
+    # The keys are env vars, and the masked ConfigMap is the same for every key.
+    before, same, after = (render(ALL_SECRETS_VALUES, f"--set {key}={value}") for value in ("key-1", "key-1", "key-2"))
+    assert installed_values(before) == installed_values(after)
+
+    for kind, name in (("Deployment", f"{RELEASE_NAME}-komodor-agent"),
+                       ("DaemonSet", f"{RELEASE_NAME}-komodor-agent-daemon"),
+                       ("DaemonSet", f"{RELEASE_NAME}-komodor-agent-daemon-windows")):
+        checksum, same_checksum, new_checksum = (
+            find(documents, kind, name)["spec"]["template"]["metadata"]["annotations"]["checksum/credentials"]
+            for documents in (before, same, after))
+        assert checksum == same_checksum, f"{name} restarts without a change"
+        assert checksum != new_checksum, f"{name} keeps the old {key}"
