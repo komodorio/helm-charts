@@ -165,6 +165,14 @@ steps:
             API_KEY: /helm-chart-test/production/API_KEY
             PUBLIC_API_KEY: /helm-chart-test/production/PUBLIC_API_KEY
 
+  - label: ":test_tube: values_admission_controller_test"
+    commands:
+      - cd .buildkite/tests
+      - make values_admission_controller_test
+    agents:
+      builder: "builder-dind-agent"
+    retry: *retry
+
   - label: ":test_tube: legacy_k8s_versions_test"
     commands:
       - cd .buildkite/tests
