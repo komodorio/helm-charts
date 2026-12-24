@@ -292,7 +292,7 @@ steps:
       - helm upgrade --install komodor-agent-staging komodorio/komodor-agent -f staging-values-to-reuse.yaml -f ./.buildkite/pipeline_scripts/staging-values.yaml --namespace=komodor-staging --dry-run > /dev/null
       - helm upgrade --install komodor-agent-staging komodorio/komodor-agent -f staging-values-to-reuse.yaml -f ./.buildkite/pipeline_scripts/staging-values.yaml --namespace=komodor-staging --set apiKey=$$KOMODOR_AGENT_STAGING_API_KEY
 
-      - ./.buildkite/pipeline_scripts/update_agent.sh staging komodor-staging komodor-agent-production $$STAGING_PRODUCTION_API_KEY
+      - ./.buildkite/pipeline_scripts/update_agent.sh staging komodor-staging komodor-agent-production "$$STAGING_PRODUCTION_API_KEY"
     agents:
       builder: "builder-dind-agent"
     plugins:
@@ -305,19 +305,24 @@ steps:
 
   - label: ":magic_wand: Install new komodor-agent version reporting to komodor production (US) :kubernetes: cluster"
     commands:
-      - ./.buildkite/pipeline_scripts/update_agent.sh production production komodor-agent
-      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-production agentops-production komodor-agent
-      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-staging agentops-staging komodor-agent
-      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-demo agentops-demo komodor-agent
+      - ./.buildkite/pipeline_scripts/update_agent.sh production production komodor-agent "$$PRODUCTION_API_KEY"
+      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-production agentops-production komodor-agent "$$AGENTOPS_PRODUCTION_API_KEY"
+      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-staging agentops-staging komodor-agent "$$AGENTOPS_STAGING_API_KEY"
+      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-demo agentops-demo komodor-agent "$$AGENTOPS_DEMO_API_KEY"
      # Install komodor agent on EU-production cluster report to US-production cluster
-      - ./.buildkite/pipeline_scripts/update_agent.sh eu-production eu-production "komodor-agent-us" "" "komodor-agent-report-to-us"
-      - ./.buildkite/pipeline_scripts/update_agent.sh production production-rc-chart komodor-agent-rc "" "komodor-agent-rc" "rc"
+      - ./.buildkite/pipeline_scripts/update_agent.sh eu-production eu-production "komodor-agent-us" "$$EU_PRODUCTION_API_KEY" "komodor-agent-report-to-us"
+      - ./.buildkite/pipeline_scripts/update_agent.sh production production-rc-chart komodor-agent-rc "$$PRODUCTION_RC_API_KEY" "komodor-agent-rc" "rc"
     agents:
       builder: "builder-dind-agent"
     plugins:
       - zacharymctague/aws-ssm#v1.0.0:
           parameters:
-            API_KEY: /komodor/production/kubernetes/api-key
+            PRODUCTION_API_KEY: /komodor/agent-keys/us/production
+            AGENTOPS_PRODUCTION_API_KEY: /komodor/agent-keys/us/agentops-production
+            AGENTOPS_STAGING_API_KEY: /komodor/agent-keys/us/agentops-staging
+            AGENTOPS_DEMO_API_KEY: /komodor/agent-keys/us/agentops-demo
+            EU_PRODUCTION_API_KEY: /komodor/agent-keys/us/eu-production
+            PRODUCTION_RC_API_KEY: /komodor/agent-keys/us/production-rc-chart
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
 
@@ -327,13 +332,13 @@ steps:
   # here costs this cluster only.
   - label: ":magic_wand: Install new komodor-agent version on agentops-hosted-agents :kubernetes: cluster"
     commands:
-      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-hosted-agents agentops-hosted-agents komodor-agent
+      - ./.buildkite/pipeline_scripts/update_agent.sh agentops-hosted-agents agentops-hosted-agents komodor-agent "$$API_KEY"
     agents:
       builder: "builder-dind-agent"
     plugins:
       - zacharymctague/aws-ssm#v1.0.0:
           parameters:
-            API_KEY: /komodor/production/kubernetes/api-key
+            API_KEY: /komodor/agent-keys/us/agentops-hosted-agents
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
   # The KAOP on-prem reference cluster (komodorio/agentops#9847). Its own step for the same reason as
@@ -341,22 +346,22 @@ steps:
   # (build-tools#419) and kaop-onprem in agentops-ci-remote-role's DescribeCluster list (infra#836).
   - label: ":magic_wand: Install new komodor-agent version on kaop-onprem :kubernetes: cluster"
     commands:
-      - ./.buildkite/pipeline_scripts/update_agent.sh kaop-onprem kaop-onprem komodor-agent
+      - ./.buildkite/pipeline_scripts/update_agent.sh kaop-onprem kaop-onprem komodor-agent "$$API_KEY"
     agents:
       builder: "builder-dind-agent"
     plugins:
       - zacharymctague/aws-ssm#v1.0.0:
           parameters:
-            API_KEY: /komodor/production/kubernetes/api-key
+            API_KEY: /komodor/agent-keys/us/kaop-onprem
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
 
   - label: ":magic_wand: Install new komodor-agent version reporting to komodor eu-production (EU) :kubernetes: cluster"
     commands:
       # Install komodor agent on eu-production cluster report to eu-production cluster
-      - ./.buildkite/pipeline_scripts/update_agent.sh eu-production eu-production "komodor-agent" "" "default" "" "eu"
+      - ./.buildkite/pipeline_scripts/update_agent.sh eu-production eu-production "komodor-agent" "$$EU_PRODUCTION_API_KEY" "default" "" "eu"
       # Install komodor agent on US-production cluster report to eu-production cluster
-      - ./.buildkite/pipeline_scripts/update_agent.sh production us-production "komodor-agent-eu" "" "komodor-agent-report-to-eu" "" "eu"
+      - ./.buildkite/pipeline_scripts/update_agent.sh production us-production "komodor-agent-eu" "$$US_PRODUCTION_API_KEY" "komodor-agent-report-to-eu" "" "eu"
     agents:
       builder: "builder-dind-agent"
     env:
@@ -364,19 +369,21 @@ steps:
     plugins:
       - zacharymctague/aws-ssm#v1.0.0:
           parameters:
-            API_KEY: /komodor/eu-production/kubernetes/komodor-agent-api-key
+            EU_PRODUCTION_API_KEY: /komodor/agent-keys/eu/eu-production
+            US_PRODUCTION_API_KEY: /komodor/agent-keys/eu/us-production
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
   - label: ":magic_wand: Install new komodor-agent version on komodor ci & lab :kubernetes: cluster"
     commands:
-      - ./.buildkite/pipeline_scripts/update_agent.sh ci ci komodor-agent
-      - AWS_DEFAULT_REGION=\$E2E_AWS_DEFAULT_REGION AWS_ACCESS_KEY_ID=\$E2E_AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY=\$E2E_AWS_SECRET_ACCESS_KEY ./.buildkite/pipeline_scripts/update_agent.sh lab labs-e2e komodor-agent
+      - ./.buildkite/pipeline_scripts/update_agent.sh ci ci komodor-agent "$$CI_API_KEY"
+      - AWS_DEFAULT_REGION=\$E2E_AWS_DEFAULT_REGION AWS_ACCESS_KEY_ID=\$E2E_AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY=\$E2E_AWS_SECRET_ACCESS_KEY ./.buildkite/pipeline_scripts/update_agent.sh lab labs-e2e komodor-agent "$$LAB_API_KEY"
     agents:
       builder: "builder-dind-agent"
     plugins:
       - zacharymctague/aws-ssm#v1.0.0:
           parameters:
-            API_KEY: /komodor/ci/kubernetes/agent-api-key
+            CI_API_KEY: /komodor/agent-keys/us/ci
+            LAB_API_KEY: /komodor/agent-keys/us/labs-e2e
             E2E_AWS_ACCESS_KEY_ID: "/app/e2e/default/buildkite-aws/AWS_ACCESS_KEY_ID"
             E2E_AWS_DEFAULT_REGION: "/app/e2e/default/buildkite-aws/AWS_REGION"
             E2E_AWS_SECRET_ACCESS_KEY: "/app/e2e/default/buildkite-aws/AWS_SECRET_ACCESS_KEY"
