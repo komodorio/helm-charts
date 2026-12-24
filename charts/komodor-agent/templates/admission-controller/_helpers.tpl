@@ -82,35 +82,45 @@ Admission Controller PriorityClass Name
 
 
 {{/*
-Generate certificates for aggregated api server
+Certificates for the admission webhook server.
 
-We need to put all resources that need certificate or CA Bundle together,
-so the template is executed just once. Otherwise the private/public/CA keys will NOT MATCH since every time we use 'include' it is executed in a new context.
+Returns base64 TLS.CRT, TLS.KEY and CA.CRT, in that order, joined with `$` (a template can only return a string).
 
-Because a template can only represent a string, we append them using a delimiter: `$`.
-In a SPECIFIC ORDER. TLS.CRT is first, then TLS.KEY, and finally CA.CRT.
+Source, first match wins:
+  1. staticTlsCertData, when all three fields are set.
+  2. The existing <serviceName>-tls Secret, when reuseGeneratedTlsSecret is true. `lookup` needs a cluster, so this
+     never matches under `helm template` (which is how Argo CD renders the chart).
+  3. A newly generated CA and certificate.
+
+The result is kept on the root context, so every include in one render gets the same certificate. Without that, the
+Deployment's checksum/certs-webhook annotation hashes a different generated certificate than the one in the Secret.
+Do not keep it under .Values: templates/configmap.yaml writes all of .Values to a ConfigMap.
 */}}
 
 {{- define "komodorAgent.admissionController.generatedSelfSignedCerts" -}}
-    {{- $tlsSecretName := printf "%s-tls" (include "komodorAgent.admissionController.serviceName" .) -}}
-    {{- $caSecretName := printf "%s-ca" (include "komodorAgent.admissionController.serviceName" .) -}}
-    {{- $tlsSecret := lookup "v1" "Secret" .Release.Namespace $tlsSecretName -}}
-    {{- $caSecret := lookup "v1" "Secret" .Release.Namespace $caSecretName -}}
+    {{- if not (hasKey . "admissionControllerCerts") -}}
+        {{- $webhookServer := .Values.capabilities.admissionController.webhookServer -}}
+        {{- $serviceName := include "komodorAgent.admissionController.serviceName" . -}}
 
-    {{- $staticTlsCertData := default dict .Values.capabilities.admissionController.webhookServer.staticTlsCertData -}}
-    {{- $providedTlsCert := get $staticTlsCertData "tlsCert" -}}
-    {{- $providedTlsKey := get $staticTlsCertData "tlsKey" -}}
-    {{- $providedCaCert := get $staticTlsCertData "caCert" -}}
+        {{- $static := default dict $webhookServer.staticTlsCertData -}}
+        {{- $existing := dict -}}
+        {{- if $webhookServer.reuseGeneratedTlsSecret -}}
+            {{- $existing = default dict (lookup "v1" "Secret" .Release.Namespace (printf "%s-tls" $serviceName)).data -}}
+        {{- end -}}
 
-    {{- if and .Values.capabilities.admissionController.webhookServer.reuseGeneratedTlsSecret (and (not (empty $tlsSecret)) (not (empty $caSecret))) -}}
-        {{- printf "%s$%s$%s" (index $tlsSecret.data "tls.crt") (index $tlsSecret.data "tls.key") (index $caSecret.data "tls.crt") -}}
-    {{- else if and $providedTlsCert (and $providedTlsKey $providedCaCert) -}}
-        {{- printf "%s$%s$%s" $providedTlsCert $providedTlsKey $providedCaCert -}}
-    {{- else -}}
-        {{- $ca := genCA (print "*." .Release.Namespace ".svc") 3650 -}}
-        {{- $cn := print (include "komodorAgent.admissionController.serviceName" .) "." .Release.Namespace ".svc" -}}
-        {{- $san := list $cn (print (include "komodorAgent.admissionController.serviceName" .) "." .Release.Namespace ".svc.cluster.local") -}}
-        {{- $cert := genSignedCert $cn nil $san 3650 $ca -}}
-        {{- printf "%s$%s$%s" ($cert.Cert | b64enc) ($cert.Key | b64enc) ($ca.Cert | b64enc) -}}
+        {{- $certs := "" -}}
+        {{- if and $static.tlsCert $static.tlsKey $static.caCert -}}
+            {{- $certs = printf "%s$%s$%s" $static.tlsCert $static.tlsKey $static.caCert -}}
+        {{- else if and (get $existing "tls.crt") (get $existing "tls.key") (get $existing "ca.crt") -}}
+            {{- $certs = printf "%s$%s$%s" (get $existing "tls.crt") (get $existing "tls.key") (get $existing "ca.crt") -}}
+        {{- else -}}
+            {{- $ca := genCA (print "*." .Release.Namespace ".svc") 3650 -}}
+            {{- $cn := print $serviceName "." .Release.Namespace ".svc" -}}
+            {{- $san := list $cn (print $cn ".cluster.local") -}}
+            {{- $cert := genSignedCert $cn nil $san 3650 $ca -}}
+            {{- $certs = printf "%s$%s$%s" ($cert.Cert | b64enc) ($cert.Key | b64enc) ($ca.Cert | b64enc) -}}
+        {{- end -}}
+        {{- $_ := set . "admissionControllerCerts" $certs -}}
     {{- end -}}
+    {{- .admissionControllerCerts -}}
 {{- end -}}

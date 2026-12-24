@@ -79,4 +79,9 @@ data:
     {{- end }}
     {{- end }}
   installed-values.yaml: |
-    {{ toYaml .Values | nindent 4 }}
+    {{- $values := deepCopy .Values }}
+    {{- $staticTlsCertData := default dict $values.capabilities.admissionController.webhookServer.staticTlsCertData }}
+    {{- if $staticTlsCertData.tlsKey }}
+      {{- $_ := set $staticTlsCertData "tlsKey" "REDACTED" }}
+    {{- end }}
+    {{ toYaml $values | nindent 4 }}

@@ -288,10 +288,10 @@ capabilities:
       # capabilities.admissionController.webhookServer.tlsKeyFile -- (string) Path to the TLS key file for the webhook server. If set, overrides the default certificate generation
       # @default -- /etc/komodor/admission/tls/tls.key
       tlsKeyFile:
-      # capabilities.admissionController.webhookServer.reuseGeneratedTlsSecret -- (bool) If true, the webhook server will reuse the generated TLS secret. If false, the webhook server will recreate a new TLS secret on every upgrade.
+      # capabilities.admissionController.webhookServer.reuseGeneratedTlsSecret -- (bool) If true, upgrades keep the certificate from the existing `<serviceName>-tls` Secret. If false, every upgrade generates a new certificate and restarts the admission controller. Has no effect when the chart is rendered without cluster access (`helm template`, Argo CD); use `staticTlsCertData` there.
       # @default -- true
       reuseGeneratedTlsSecret: true
-      # capabilities.admissionController.webhookServer.staticTlsCertData -- Provide static certificate data to use instead of generating. Useful when rendering the chart outside of a cluster. If all three fields are set, they take priority over cert regeneration but are still overridden by existing in-cluster secrets when reuseGeneratedTlsSecret is true.
+      # capabilities.admissionController.webhookServer.staticTlsCertData -- Provide static certificate data to use instead of generating. Use it when the chart is rendered without cluster access (`helm template`, Argo CD). If all three fields are set, they take priority over both the existing in-cluster Secret and certificate generation. See [Admission controller webhook certificate](#admission-controller-webhook-certificate).
       # @default -- See sub-values
       staticTlsCertData:
         # capabilities.admissionController.webhookServer.staticTlsCertData.tlsCert -- (string) Base64-encoded TLS certificate (tls.crt)
