@@ -35,7 +35,7 @@ jobs:
           ./cr package ${{ env.CHART_DIR }}
       - name: Upload helm chart
         run: |
-          ./cr upload -o ${{ env.GH_OWNER }} -r ${{ env.HELM_REP }} --token ${{ secrets.ADMIN_KOMI_GITHUB_TOKEN }} -p .cr-release-packages --skip-existing
+          ./cr upload -o ${{ env.GH_OWNER }} -r ${{ env.HELM_REP }} --token ${{ secrets.GITHUB_TOKEN }} -p .cr-release-packages --skip-existing
       - name: Configure Git
         run: |
           git config user.name buildkite
