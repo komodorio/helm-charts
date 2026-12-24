@@ -14,7 +14,11 @@ if [ -z "$CLUSTER_NAME" ]; then
 fi
 
 RELEASE_NAME="${3:-komodor-agent}"
-KOMODOR_AGENT_API_KEY="${4:-$API_KEY}"
+KOMODOR_AGENT_API_KEY="$4"
+if [[ ! "$KOMODOR_AGENT_API_KEY" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]]; then
+  echo "ERROR: argument 4 must be the agent API key (UUID) of ${RELEASE_NAME} on ${environment}"
+  exit 1
+fi
 NAMESPACE="${5:-komodor-agent}"
 CHART_VERSION="${6:-latest}"
 SITE="${7:-us}"
