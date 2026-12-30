@@ -4,8 +4,8 @@ from fixtures import setup_cluster, kube_client, cleanup_agent_from_cluster
 from helpers.utils import get_filename_as_cluster_name
 import helpers.kubernetes_helper as kubernetes_helper
 from helpers.kubernetes_helper import rollout_restart_and_wait
-from helpers.komodor_helper import create_komodor_uid, query_backend_with_retry
-from config import API_KEY, BE_BASE_URL, NAMESPACE, RELEASE_NAME
+from helpers.komodor_helper import wait_for_deploy_event
+from config import API_KEY, NAMESPACE, RELEASE_NAME
 from helpers.helm_helper import helm_agent_install
 
 CLUSTER_NAME = get_filename_as_cluster_name(__file__)
@@ -48,7 +48,7 @@ def test_helm_installation(setup_cluster, kube_client):
 
 
 @pytest.mark.flaky(reruns=3)
-def test_get_deploy_event_from_resources_api(setup_cluster):
+def test_get_deploy_event_from_public_api(setup_cluster):
     output, exit_code = helm_agent_install(CLUSTER_NAME)
     assert exit_code == 0, f"Agent installation failed, output: {output}"
 
@@ -56,12 +56,8 @@ def test_get_deploy_event_from_resources_api(setup_cluster):
     namespace = "server-namespace"
     rollout_restart_and_wait(deployment, namespace)
 
-    kuid = create_komodor_uid("Deployment", deployment, namespace, CLUSTER_NAME)
-    url = (f"{BE_BASE_URL}/resources/api/v1/deploys/events/search"
-           f"?komodorUids={kuid}&limit=1&order=DESC")
+    response = wait_for_deploy_event(CLUSTER_NAME, namespace, deployment)
 
-    response = query_backend_with_retry(url, retries=10, object_to_wait_for="data")
-
-    assert response.status_code == 200, f"Failed to get deploy event from resources api, response: {response}"
-    assert len(response.json()['data']) > 0, f"No deploy event returned from resources api, response: {response.json()}"
+    assert response.status_code == 200, f"Failed to get deploy event from public api, response: {response}"
+    assert response.json()["data"]["events"], f"No deploy event returned from public api, response: {response.json()}"
 

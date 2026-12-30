@@ -1,6 +1,6 @@
 import requests
 import time
-from config import API_KEY, PUBLIC_API_KEY
+from config import API_KEY, PUBLIC_API_BASE_URL, PUBLIC_API_KEY
 
 
 def create_komodor_uid(kind, name, namespace, cluster_name):
@@ -19,6 +19,23 @@ def query_backend(url, agent_api_key=False):
         headers['x-app-key'] = 'API'
 
     response = requests.request("GET", url, headers=headers, data=payload)
+    return response
+
+
+def wait_for_deploy_event(cluster_name, namespace, deployment, retries=10, sleep_time=5):
+    for _ in range(retries):
+        response = requests.post(
+            f"{PUBLIC_API_BASE_URL}/api/v2/services/k8s-events/search",
+            headers={"X-API-KEY": PUBLIC_API_KEY},
+            json={
+                "scope": {"cluster": cluster_name, "namespace": namespace, "service": deployment, "kind": "Deployment"},
+                "props": {"type": "deploy"},
+            },
+            timeout=30,
+        )
+        if response.status_code == 200 and response.json()["data"]["events"]:
+            break
+        time.sleep(sleep_time)
     return response
 
 
