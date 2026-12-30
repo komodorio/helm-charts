@@ -229,24 +229,29 @@ steps:
 
   - wait
 
-  - block: ":rocket: release helm chart"
-    prompt: "Unblock this step only after there is a GitHub release for the new version"
+  # The steps are stored in Buildkite and start with a manual unblock. This build does not wait for them.
+  - label: Publish Helm charts to Github Pages
+    trigger: helm-charts-release
+    async: true
+    build:
+      message: "${BUILDKITE_MESSAGE}"
+      commit: "${BUILDKITE_COMMIT}"
+      branch: master
+      env:
+        PARENT_JOB_ID: "${PARENT_JOB_ID:-}"
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
-  - label: Publish Helm charts to Github Pages
-    env:
-      GITHUB_PAGES_REPO: "komodorio/helm-charts"
-      BRANCH: $BUILDKITE_BRANCH
+  - block: ":rocket: finish the release"
+    prompt: "First unblock the helm-charts-release build. Unblock this step after that build passes."
+    if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
+
+  - label: ":eyeglasses: validate helm chart version updated"
     commands:
-      - ./.buildkite/pipeline_scripts/publish_helm_charts.sh
+      - python3 ./.buildkite/validate_helm_chart_updated.py "komodor-agent"
     agents:
       builder: "builder-dind-agent"
-    plugins:
-      - zacharymctague/aws-ssm#v1.0.0:
-          parameters:
-            DOCKERHUB_USERNAME: /app/ci/default/dockerhub/username
-            DOCKERHUB_PASSWORD: /app/ci/default/dockerhub/password
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
+  - wait
 
   - label: Create GitHub release
     commands:
@@ -258,14 +263,6 @@ steps:
 
     agents:
       builder: "non-docker"
-    if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
-  - wait
-
-  - label: ":eyeglasses: validate helm chart version updated"
-    commands:
-      - python3 ./.buildkite/validate_helm_chart_updated.py "komodor-agent"
-    agents:
-      builder: "builder-dind-agent"
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
   - wait
 

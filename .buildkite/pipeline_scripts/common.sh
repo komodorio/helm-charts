@@ -11,7 +11,7 @@ increment_version() {
 COSIGN_VERSION="v3.1.3"
 COSIGN_SHA256="4629c757b7618056f8ddd7e2625ae9fdd94c0372a65049520bc7d9df9efc7f71"
 # Customers verify against this identity. Renaming the pipeline breaks their policies.
-SIGNER_IDENTITY="https://buildkite.com/komodor/helm-charts"
+SIGNER_IDENTITY="https://buildkite.com/komodor/helm-charts-release"
 SIGNER_ISSUER="https://agent.buildkite.com"
 
 install_cosign() {
