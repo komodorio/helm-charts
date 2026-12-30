@@ -35,7 +35,7 @@ def verify_metrics_response(response):
         'avgUtilization'), f"Expected at least one item in the 'avgUtilization', response: {response}"
 
 
-@pytest.mark.skip(reason="metrics-api refuses public API keys from outside, and public-api has no pod metrics route")
+@pytest.mark.skip(reason="the public API has no pod metrics route")
 def test_get_metrics(setup_cluster):
     output, exit_code = helm_agent_install(CLUSTER_NAME)
     assert exit_code == 0, f"Agent installation failed, output: {output}"

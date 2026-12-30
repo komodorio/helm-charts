@@ -36,7 +36,7 @@ rc=0
 # shellcheck disable=SC2046
 git grep -qE "tag: ${IMAGE_TAG//./\\.}\$" FETCH_HEAD $(git tag -l 'komodor-agent/*') -- charts/komodor-agent/values.yaml || rc=$?
 if [ "${rc}" != "1" ]; then # 1 means no match
-    echo "ERROR: nginx tag ${IMAGE_TAG} is already used by a released chart (git grep exit ${rc}). Bump 'ARG REVISION' in ${DOCKERFILE}." >&2
+    echo "ERROR: nginx tag ${IMAGE_TAG} is already used by a released chart (git grep exit ${rc}). Bump 'ARG REVISION' in ${DOCKERFILE} and the tag in values.yaml." >&2
     exit 1
 fi
 

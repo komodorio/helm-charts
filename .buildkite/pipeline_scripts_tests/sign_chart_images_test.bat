@@ -52,7 +52,7 @@ teardown() {
 }
 
 @test "Fails when the chart does not render" {
-    helm() { return 1; }
+    helm() { echo "$RENDERED"; return 1; }
     run sign_chart_images
     [ "$status" -ne 0 ]
 }

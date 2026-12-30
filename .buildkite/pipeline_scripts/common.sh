@@ -31,7 +31,7 @@ verify_image() {
 # Signs every Komodor image that the komodor-agent chart in the working tree can use.
 sign_chart_images() {
     local manifests images image digest
-    # Both flags are needed to render the images that are off by default.
+    # Turn on the optional components, so that their images are signed whatever the defaults are.
     manifests=$(helm template komodor-agent charts/komodor-agent --set apiKey=x --set clusterName=x \
         --set capabilities.admissionController.enabled=true \
         --set capabilities.kubectlProxy.enabled=true) || return 1
