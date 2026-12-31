@@ -1037,6 +1037,8 @@ allowedResources:
     clusterWorkflowTemplates: true
     # allowedResources.argoWorkflows.cronWorkflows -- Enables watching Argo `cronWorkflows`
     cronWorkflows: true
+  # allowedResources.karpenter -- Enables read access to the Karpenter custom resources (API groups `karpenter.sh`, `karpenter.k8s.aws` and `karpenter.azure.com`)
+  karpenter: true
   # allowedResources.customReadAPIGroups -- A list of custom API groups to allow read access to - each array element should be a string which represents the group name
   customReadAPIGroups: []
   # allowedResources.allowReadAll -- Allow reading all the resources in the cluster

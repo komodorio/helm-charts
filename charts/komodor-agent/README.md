@@ -118,7 +118,7 @@ helm upgrade --install komodor-agent komodorio/komodor-agent \
 | Profile | What it does |
 | --- | --- |
 | `""` (default) | Nothing. Every value is exactly as documented below. |
-| `cost` | A read-only, cost-only agent. Keeps metrics collection, the admission controller and HPA right-sizing. Turns off actions, helm, RBAC management, pod logs, the node enricher, resource-info, agent telemetry and the OpenTelemetry collector, the WebSocket tunnel, the kubectl proxy, and the Klaudia integration sync, and narrows the agent's cluster read permissions to the resource kinds the cost flows actually read. |
+| `cost` | A read-only, cost-only agent. Keeps metrics collection, the admission controller and HPA right-sizing. Turns off actions, helm, RBAC management, pod logs, the node enricher, resource-info, agent telemetry and the OpenTelemetry collector, the WebSocket tunnel, the kubectl proxy, and the Klaudia integration sync, and narrows the agent's cluster read permissions to the resource kinds the cost flows actually read, plus the Karpenter custom resources. |
 
 Two things to know before using one:
 
@@ -539,6 +539,7 @@ Relevant values:
 | allowedResources.argoWorkflows.workflowTemplates | bool | `true` | Enables watching Argo `workflowTemplates` |
 | allowedResources.argoWorkflows.clusterWorkflowTemplates | bool | `true` | Enables watching Argo `clusterWorkflowTemplates` |
 | allowedResources.argoWorkflows.cronWorkflows | bool | `true` | Enables watching Argo `cronWorkflows` |
+| allowedResources.karpenter | bool | `true` | Enables read access to the Karpenter custom resources (API groups `karpenter.sh`, `karpenter.k8s.aws` and `karpenter.azure.com`) |
 | allowedResources.customReadAPIGroups | list | `[]` | A list of custom API groups to allow read access to - each array element should be a string which represents the group name |
 | allowedResources.allowReadAll | bool | `true` | Allow reading all the resources in the cluster |
 

@@ -207,6 +207,14 @@ rules:
     resources: ["*"]
     verbs:     ["get", "watch", "list"]
 {{- end }}
+{{- if .Values.allowedResources.karpenter }}
+  - apiGroups:
+    - karpenter.sh
+    - karpenter.k8s.aws
+    - karpenter.azure.com
+    resources: ["*"]
+    verbs:     ["get", "watch", "list"]
+{{- end }}
 {{- if .Values.allowedResources.endpointSlice }}
   - apiGroups:
     - discovery.k8s.io
