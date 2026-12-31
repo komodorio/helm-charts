@@ -241,8 +241,6 @@ steps:
       message: "${BUILDKITE_MESSAGE}"
       commit: "${BUILDKITE_COMMIT}"
       branch: master
-      env:
-        PARENT_JOB_ID: "${PARENT_JOB_ID:-}"
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
   - block: ":rocket: finish the release"
