@@ -212,8 +212,16 @@ rules:
     - karpenter.sh
     - karpenter.k8s.aws
     - karpenter.azure.com
-    resources: ["*"]
-    verbs:     ["get", "watch", "list"]
+    resources:
+    - nodepools
+    - nodeclaims
+    - nodeoverlays
+    - ec2nodeclasses
+    - aksnodeclasses
+    verbs:
+    - get
+    - watch
+    - list
 {{- end }}
 {{- if .Values.allowedResources.endpointSlice }}
   - apiGroups:

@@ -122,6 +122,11 @@ workflowTemplates and clusterWorkflowTemplates were already off.
 {{- $_ := set $allowed $key false -}}
 {{- end -}}
 
+{{/* --reuse-values from a chart older than this key leaves it missing, which would read as off */}}
+{{- if not (hasKey $allowed "karpenter") -}}
+{{- $_ := set $allowed "karpenter" true -}}
+{{- end -}}
+
 {{- if not (kindIs "map" $allowed.argoWorkflows) -}}
 {{- $_ := set $allowed "argoWorkflows" dict -}}
 {{- end -}}

@@ -539,7 +539,7 @@ Relevant values:
 | allowedResources.argoWorkflows.workflowTemplates | bool | `true` | Enables watching Argo `workflowTemplates` |
 | allowedResources.argoWorkflows.clusterWorkflowTemplates | bool | `true` | Enables watching Argo `clusterWorkflowTemplates` |
 | allowedResources.argoWorkflows.cronWorkflows | bool | `true` | Enables watching Argo `cronWorkflows` |
-| allowedResources.karpenter | bool | `true` | Enables read access to the Karpenter custom resources (API groups `karpenter.sh`, `karpenter.k8s.aws` and `karpenter.azure.com`) |
+| allowedResources.karpenter | bool | `true` | Enables read access to the Karpenter custom resources: `nodepools`, `nodeclaims`, `nodeoverlays`, `ec2nodeclasses` and `aksnodeclasses` |
 | allowedResources.customReadAPIGroups | list | `[]` | A list of custom API groups to allow read access to - each array element should be a string which represents the group name |
 | allowedResources.allowReadAll | bool | `true` | Allow reading all the resources in the cluster |
 

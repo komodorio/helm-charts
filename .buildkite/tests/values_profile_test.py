@@ -56,7 +56,13 @@ ALLOWED_RESOURCES_OFF = [
 # read access only: NodePools and NodeClaims explain why a node exists and what may replace it.
 ALLOWED_RESOURCES_ON = ["metrics", "karpenter"]
 
-KARPENTER_API_GROUPS = ["karpenter.sh", "karpenter.k8s.aws", "karpenter.azure.com"]
+KARPENTER_RESOURCES = [
+    ("karpenter.sh", "nodepools"),
+    ("karpenter.sh", "nodeclaims"),
+    ("karpenter.sh", "nodeoverlays"),
+    ("karpenter.k8s.aws", "ec2nodeclasses"),
+    ("karpenter.azure.com", "aksnodeclasses"),
+]
 
 # The RBAC the cost pipeline needs, as (apiGroup, resource, required verbs). This is a floor on the
 # agent ServiceAccount's *effective* permissions across every ClusterRole bound to it - not on the
@@ -403,15 +409,20 @@ class TestCostProfile:
         _, installed = config_maps(cost_render)
         assert lookup(installed, path) is True
 
-    @pytest.mark.parametrize("group", KARPENTER_API_GROUPS)
-    def test_cost_profile_grants_read_only_access_to_karpenter(self, cost_render, group):
+    @pytest.mark.parametrize("group,resource", KARPENTER_RESOURCES)
+    def test_cost_profile_grants_read_only_access_to_karpenter(self, cost_render, group, resource):
         granted = agent_sa_effective_permissions(cost_render)
-        assert granted.get((group, "*")) == {"get", "list", "watch"}
+        assert granted.get((group, resource)) == {"get", "list", "watch"}
+
+    def test_cost_profile_grants_karpenter_reads_when_the_value_is_missing(self):
+        """`helm upgrade --reuse-values` from an older chart renders without the key; null does the same."""
+        docs = render("--set profile=cost --set allowedResources.karpenter=null")
+        assert agent_sa_effective_permissions(docs).keys() >= set(KARPENTER_RESOURCES)
 
     def test_karpenter_reads_can_be_turned_off_under_the_cost_profile(self):
         docs = render("--set profile=cost --set allowedResources.karpenter=false")
         groups = {group for group, _ in agent_sa_effective_permissions(docs)}
-        assert groups.isdisjoint(KARPENTER_API_GROUPS)
+        assert groups.isdisjoint(group for group, _ in KARPENTER_RESOURCES)
 
     def test_cost_profile_leaves_custom_read_api_groups_to_the_operator(self):
         docs = render("--set profile=cost --set allowedResources.customReadAPIGroups={sparkoperator.k8s.io}")
