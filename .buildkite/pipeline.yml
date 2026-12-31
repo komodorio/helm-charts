@@ -259,6 +259,9 @@ steps:
       - zacharymctague/aws-ssm#v1.0.0:
           parameters:
             GH_TOKEN: /komo-cli/github/search-token
+            RELEASE_APP_ID: /app/ci/buildkite/helm-charts-release/github_app_id
+            RELEASE_APP_INSTALLATION_ID: /app/ci/buildkite/helm-charts-release/github_app_installation_id
+            RELEASE_APP_PRIVATE_KEY: /app/ci/buildkite/helm-charts-release/github_app_private_key
 
     agents:
       builder: "non-docker"
