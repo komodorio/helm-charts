@@ -16,7 +16,8 @@ CLUSTER_NAME = get_filename_as_cluster_name(__file__)
     [
         (f"--set clusterName={CLUSTER_NAME}", "apiKey"),
         (f"--set apiKey={API_KEY}", "clusterName")
-    ]
+    ],
+    ids=["apiKey", "clusterName"]
 )
 def test_dont_provide_required_values(setup_cluster, settings, missing_value):
     output, exit_code = helm_agent_install(None, settings)
@@ -54,9 +55,10 @@ def test_get_deploy_event_from_public_api(setup_cluster):
 
     deployment = "nc-server"
     namespace = "server-namespace"
+    start_time = int(time.time())
     rollout_restart_and_wait(deployment, namespace)
 
-    response = wait_for_deploy_event(CLUSTER_NAME, namespace, deployment)
+    response = wait_for_deploy_event(CLUSTER_NAME, namespace, deployment, start_time)
 
     assert response.status_code == 200, f"Failed to get deploy event from public api, response: {response}"
     assert response.json()["data"]["events"], f"No deploy event returned from public api, response: {response.json()}"
