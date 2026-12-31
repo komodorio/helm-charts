@@ -76,6 +76,8 @@ steps:
     commands:
       - cd .buildkite/tests
       - make validations_test
+    env:
+      API_KEY: "template-only"
     agents:
       builder: "builder-dind-agent"
     if: build.message !~ /feat\(OSS.+\):/i
