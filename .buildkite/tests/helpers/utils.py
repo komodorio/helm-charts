@@ -1,5 +1,13 @@
 import subprocess
 import os
+from config import API_KEY, API_KEY_B64, PUBLIC_API_KEY
+
+
+def mask_keys(text):
+    for key in (API_KEY, API_KEY_B64, PUBLIC_API_KEY):
+        if key:
+            text = text.replace(key, "***")
+    return text
 
 
 def cmd(commands, silent=False):
@@ -8,7 +16,7 @@ def cmd(commands, silent=False):
     output = ""
     cmd_as_string = " ".join(commands)
     if not silent:
-        print("Doing cmd: {}".format(cmd_as_string))
+        print("Doing cmd: {}".format(mask_keys(cmd_as_string)))
     with subprocess.Popen(
             cmd_as_string,
             stdout=subprocess.PIPE,
@@ -20,7 +28,7 @@ def cmd(commands, silent=False):
         for line in p.stdout:
             output += line
             if not silent:
-                print(line, end="")
+                print(mask_keys(line), end="")
     return output.strip(), p.wait()
 
 
