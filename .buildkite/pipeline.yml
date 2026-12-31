@@ -233,19 +233,16 @@ steps:
 
   - wait
 
-  # The steps are stored in Buildkite and start with a manual unblock. This build does not wait for them.
+  # The steps are stored in Buildkite. Do not add a block to them: this build does not wait for a blocked build.
   - label: Publish Helm charts to Github Pages
     trigger: helm-charts-release
-    async: true
     build:
       message: "${BUILDKITE_MESSAGE}"
       commit: "${BUILDKITE_COMMIT}"
       branch: master
     if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
 
-  - block: ":rocket: finish the release"
-    prompt: "First unblock the helm-charts-release build. Unblock this step after that build passes."
-    if: build.message !~ /feat\(OSS.+\):/i && build.branch == "master"
+  - wait
 
   - label: ":eyeglasses: validate helm chart version updated"
     commands:
