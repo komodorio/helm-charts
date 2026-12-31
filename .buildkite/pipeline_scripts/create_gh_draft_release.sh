@@ -76,6 +76,26 @@ add_images_to_release() {
     } >> release_notes.txt
 }
 
+# Prints a one-hour token that can only write to the helm-charts repository.
+create_release_token() {
+    local now header payload signature
+    b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+
+    now=$(date +%s)
+    header=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+    payload=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' "$((now - 60))" "$((now + 300))" "$RELEASE_APP_ID" | b64url)
+    signature=$(printf '%s.%s' "$header" "$payload" |
+        openssl dgst -sha256 -sign <(openssl base64 -d -A <<<"$RELEASE_APP_PRIVATE_KEY") | b64url)
+
+    # The header comes from stdin, so the JWT is not visible in the process list.
+    # -q skips .curlrc, so no local setting can change how this request is sent.
+    curl -q -fsS -m 30 -X POST -H @- \
+        -d "{\"repositories\":[\"${HELM_CHART_REPO}\"],\"permissions\":{\"contents\":\"write\"}}" \
+        "https://api.github.com/app/installations/${RELEASE_APP_INSTALLATION_ID}/access_tokens" \
+        <<<"Authorization: Bearer ${header}.${payload}.${signature}" |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])'
+}
+
 ########################
 # Main Execution Block #
 ########################
@@ -98,5 +118,9 @@ process_repository "$AC_REPO" "v${AC_REPO_GA_TAG}" "v${AC_REPO_RC_TAG}" "Admissi
 
 add_images_to_release
 
+# Tracing is off from here, because it would print the token.
+{ set +x; } 2>/dev/null
+RELEASE_TOKEN=$(create_release_token) || { echo "Failed to get a GitHub token for the release" >&2; exit 1; }
+
 # Create a pre-release on GitHub with the collected comments
-gh release create "$HELM_CHART_REPO_RC_TAG" --title "${HELM_CHART_REPO_RC_TAG}" --notes-file release_notes.txt --draft
+GH_TOKEN="$RELEASE_TOKEN" gh release create "$HELM_CHART_REPO_RC_TAG" --title "${HELM_CHART_REPO_RC_TAG}" --notes-file release_notes.txt --draft
