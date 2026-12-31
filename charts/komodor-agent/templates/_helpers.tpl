@@ -175,6 +175,14 @@ Public API Key secret name
 {{- end -}}
 
 {{/*
+"false" only when capabilities.tasks.enabled is false. Compared as a string so a quoted "false"
+counts, and a missing key (--reuse-values from an older chart) keeps the default.
+*/}}
+{{- define "komodorAgent.tasksEnabled" -}}
+{{- ne (((.Values.capabilities).tasks).enabled | toString | lower) "false" -}}
+{{- end -}}
+
+{{/*
 GOMEMLIMIT calculation — returns N% (default 90%) of a Kubernetes memory limit
 in Go-runtime units (MiB). Falls back to plain unit conversion if ratio is empty
 or input has no Ki/Mi/Gi/Ti suffix. Usage:

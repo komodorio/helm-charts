@@ -43,6 +43,11 @@
   - name: KOMOKW_RESOURCE_INFO_ENABLED
     value: "false"
 {{- end }}
+{{- if eq (include "komodorAgent.tasksEnabled" .) "false" }}
+{{- /* Same as above: remote config could turn it back on if only the ConfigMap said false. */}}
+  - name: KOMOKW_ENABLE_AGENT_TASK_EXECUTION
+    value: "false"
+{{- end }}
   - name: POD_NAMESPACE
     valueFrom:
       fieldRef:

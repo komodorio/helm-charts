@@ -9,7 +9,7 @@ data:
 {{- include "communication.allHosts" . | nindent 4 }}
     clusterName: {{ .Values.clusterName }}
     chartVersion: {{ .Chart.Version | quote }}
-    enableAgentTaskExecution: true
+    enableAgentTaskExecution: {{ include "komodorAgent.tasksEnabled" . }}
     allowReadingPodLogs: {{ .Values.capabilities.logs.enabled}}
     enableHelm: {{ .Values.capabilities.helm.enabled }}
     daemon:

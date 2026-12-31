@@ -5,7 +5,7 @@ import pytest
 
 from config import BE_BASE_URL, NAMESPACE, RELEASE_NAME, API_KEY
 from fixtures import setup_cluster, cleanup_agent_from_cluster  # noqa # pylint: disable=unused-import
-from helpers.helm_helper import helm_agent_install, get_yaml_from_helm_template
+from helpers.helm_helper import helm_agent_install, helm_agent_template, get_yaml_from_helm_template
 from helpers.komodor_helper import query_backend, create_komodor_uid
 from helpers.kubernetes_helper import find_pod_name_by_deployment
 from helpers.utils import get_filename_as_cluster_name
@@ -108,3 +108,40 @@ def test_log_redact_multiline():
     assert len(agent_configuration_yaml['redactLogs']) == 2, f"Expected two items in the 'redactLogs', got: {agent_configuration_yaml['redactLogs']}"
     assert len(agent_configuration_yaml['logsNamespacesDenylist']) == 2, f"Expected two items in the 'logsNamespacesDenylist', got: {agent_configuration_yaml['logsNamespacesDenylist']}"
 
+
+def render_tasks_settings(set_flag=""):
+    output, exit_code = helm_agent_template(additional_settings=set_flag)
+    assert exit_code == 0, f"helm template failed, output: {output}"
+    docs = [doc for doc in yaml.safe_load_all(output) if isinstance(doc, dict)]
+
+    config_map = next(d for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "komodor-agent-config")
+    agent_config = yaml.safe_load(config_map["data"]["komodor-k8s-watcher.yaml"])
+
+    deployment = next(d for d in docs if d["kind"] == "Deployment"
+                      and d["metadata"]["name"] == f"{RELEASE_NAME}-komodor-agent")
+    watcher = next(c for c in deployment["spec"]["template"]["spec"]["containers"] if c["name"] == "k8s-watcher")
+    env_values = [e.get("value") for e in watcher["env"] if e["name"] == "KOMOKW_ENABLE_AGENT_TASK_EXECUTION"]
+    return agent_config["enableAgentTaskExecution"], env_values
+
+
+@pytest.mark.parametrize("set_flag", [
+    "",
+    "--set capabilities.tasks.enabled=true",
+    # what --reuse-values from a chart without this key renders with
+    "--set capabilities.tasks.enabled=null",
+])
+def test_agent_tasks_stay_on_and_remote_config_stays_in_control(set_flag):
+    config_value, env_values = render_tasks_settings(set_flag)
+    assert config_value is True
+    assert env_values == [], "a pinned env var would stop remote config from deciding"
+
+
+@pytest.mark.parametrize("set_flag", [
+    "--set capabilities.tasks.enabled=false",
+    "--set-string capabilities.tasks.enabled=false",
+    "--set-string capabilities.tasks.enabled=False",
+])
+def test_disable_agent_tasks(set_flag):
+    config_value, env_values = render_tasks_settings(set_flag)
+    assert config_value is False
+    assert env_values == ["false"], "without the env var, remote config can turn tasks back on"
