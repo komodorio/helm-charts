@@ -2,6 +2,8 @@
 
 # Script to generate release notes from PR comments for Helm Chart and Agent repositories
 
+source "$(dirname "$0")/common.sh"
+
 # General Configuration
 REPO_OWNER="komodorio"
 
@@ -96,6 +98,20 @@ create_release_token() {
         python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])'
 }
 
+add_verify_section_to_release() {
+    cat >> release_notes.txt <<EOF
+
+## Verify the images
+Komodor signs the \`public.ecr.aws/komodor-public\` images in this chart with [cosign](https://github.com/sigstore/cosign). To verify an image, use cosign v3:
+\`\`\`bash
+cosign verify \\
+  --certificate-identity ${SIGNER_IDENTITY} \\
+  --certificate-oidc-issuer ${SIGNER_ISSUER} \\
+  public.ecr.aws/komodor-public/komodor-agent:${AGENT_REPO_RC_TAG}
+\`\`\`
+EOF
+}
+
 ########################
 # Main Execution Block #
 ########################
@@ -117,6 +133,7 @@ process_repository "$AGENT_REPO" "$AGENT_REPO_GA_TAG" "$AGENT_REPO_RC_TAG" "Agen
 process_repository "$AC_REPO" "v${AC_REPO_GA_TAG}" "v${AC_REPO_RC_TAG}" "Admission Controller Updates"
 
 add_images_to_release
+add_verify_section_to_release
 
 # Tracing is off from here, because it would print the token.
 { set +x; } 2>/dev/null
