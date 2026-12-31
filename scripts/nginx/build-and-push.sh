@@ -30,6 +30,16 @@ fi
 REVISION="$(sed -nE 's/^ARG[[:space:]]+REVISION=([A-Za-z0-9._-]+)[[:space:]]*$/\1/p' "${DOCKERFILE}")"
 IMAGE_TAG="${NGINX_VERSION}${REVISION:+-${REVISION}}"
 
+# Never overwrite a tag that a released chart uses: customers run it, and its signature covers the current digest.
+git fetch -q origin master 'refs/tags/komodor-agent/*:refs/tags/komodor-agent/*'
+rc=0
+# shellcheck disable=SC2046
+git grep -qE "tag: ${IMAGE_TAG//./\\.}\$" FETCH_HEAD $(git tag -l 'komodor-agent/*') -- charts/komodor-agent/values.yaml || rc=$?
+if [ "${rc}" != "1" ]; then # 1 means no match
+    echo "ERROR: nginx tag ${IMAGE_TAG} is already used by a released chart (git grep exit ${rc}). Bump 'ARG REVISION' in ${DOCKERFILE} and the tag in values.yaml." >&2
+    exit 1
+fi
+
 # Create/use buildx builder for multi-platform builds
 BUILDER_NAME="nginx-multiarch"
 if ! docker buildx inspect "${BUILDER_NAME}" &> /dev/null; then
