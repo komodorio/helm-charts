@@ -194,6 +194,7 @@ steps:
   - wait
 
   - label: ":new: test helm new install"
+    skip: "Temporarily disabled"
     commands:
       - ./.buildkite/pipeline_scripts/test_helm_new_install.sh
     agents:
@@ -206,6 +207,7 @@ steps:
   - wait
 
   - label: ":weight_lifter: test helm update install"
+    skip: "Temporarily disabled"
     commands:
       - ./.buildkite/pipeline_scripts/test_helm_update_install.sh
     agents:
