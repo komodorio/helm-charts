@@ -26,7 +26,7 @@ Admission Controller common labels
 {{ include "komodorAgent.admissionController.selectorLabels" . }}
 helm.sh/chart: {{ include "komodorAgent.chart" . }}
 {{- if .Chart.AppVersion }}
-app.kubernetes.io/version: {{ .Values.components.admissionController.image.tag }}
+app.kubernetes.io/version: {{ .Values.components.admissionController.image.tag | default .Chart.AppVersion | toString | splitList "@" | first }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- with .Values.components.admissionController.labels }}
