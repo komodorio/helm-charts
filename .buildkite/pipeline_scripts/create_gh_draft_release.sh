@@ -65,16 +65,34 @@ process_repository() {
 }
 
 add_images_to_release() {
-    images=$(cd "$(dirname "$0")/../../charts/komodor-agent" && \
-             helm template . --set apiKey=FAKEUUID-0000-1111-2222-333333333333 --set clusterName=fake --set capabilities.admissionController.enabled=true | \
-             awk '/image:/ {print $2}' | sort | uniq)
+    local dir images image digest
+    dir=$(mktemp -d) || return 1
+    # Read the chart from the release tag, because master can be newer.
+    git archive "$HELM_CHART_REPO_RC_TAG" charts/komodor-agent | tar -x -C "$dir" || return 1
+    images=$(chart_images "$dir/charts/komodor-agent") || return 1
+
+    echo -e "\n## Images" >> release_notes.txt
+    for image in $images; do
+        if [[ "$image" == public.ecr.aws/komodor-public/* ]]; then
+            digest=$(regctl image digest "$image") || return 1
+            image="${image}@${digest}"
+        fi
+        echo "* $image" >> release_notes.txt
+    done
+}
+
+add_chart_digests_to_release() {
+    local version file oci_chart oci_digest
+    version="${HELM_CHART_REPO_RC_TAG#*/}"
+    file=$(mktemp) || return 1
+    curl -fsSL --retry 3 -m 60 -o "$file" "https://helm-charts.komodor.io/${CHART}/${CHART}-${version}.tgz" || return 1
+    oci_chart="registry-1.docker.io/komodorio/${CHART}:${version}"
+    oci_digest=$(regctl image digest "$oci_chart") || return 1
 
     {
-        echo -e "\n## Images"
-        for image in $images; do
-            [[ -z "$image" ]] && continue
-            echo "* $image"
-        done
+        echo -e "\n## Chart digests"
+        echo "* ${CHART}-${version}.tgz: sha256:$(sha256sum < "$file" | awk '{print $1}')"
+        echo "* oci://${oci_chart}: ${oci_digest}"
     } >> release_notes.txt
 }
 
@@ -132,7 +150,8 @@ process_repository "$AGENT_REPO" "$AGENT_REPO_GA_TAG" "$AGENT_REPO_RC_TAG" "Agen
 # admission-controller git tags are v-prefixed (since v0.1.72); the chart and image versions are bare
 process_repository "$AC_REPO" "v${AC_REPO_GA_TAG}" "v${AC_REPO_RC_TAG}" "Admission Controller Updates"
 
-add_images_to_release
+add_images_to_release || { echo "Failed to list the images and their digests" >&2; exit 1; }
+add_chart_digests_to_release || { echo "Failed to get the chart digests" >&2; exit 1; }
 add_verify_section_to_release
 
 # Tracing is off from here, because it would print the token.

@@ -28,15 +28,21 @@ verify_image() {
     cosign verify --certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$1" >/dev/null
 }
 
-# Signs every Komodor image that the komodor-agent chart in the working tree can use.
-sign_chart_images() {
-    local manifests images image digest
-    # Turn on the optional components, so that their images are signed whatever the defaults are.
-    manifests=$(helm template komodor-agent charts/komodor-agent --set apiKey=x --set clusterName=x \
+# Prints every image that the komodor-agent chart in the given directory can use.
+chart_images() {
+    local manifests
+    # Turn on the optional components, so that their images are listed whatever the defaults are.
+    manifests=$(helm template komodor-agent "$1" --set apiKey=x --set clusterName=x \
         --set capabilities.admissionController.enabled=true \
         --set capabilities.kubectlProxy.enabled=true) || return 1
-    images=$(sed -nE 's/^ *(- )?image: *"?([^" ]+)"?.*/\2/p' <<<"$manifests" |
-        grep '^public.ecr.aws/komodor-public/' | sort -u)
+    sed -nE 's/^ *(- )?image: *"?([^" ]+)"?.*/\2/p' <<<"$manifests" | sort -u
+}
+
+# Signs every Komodor image that the komodor-agent chart in the working tree can use.
+sign_chart_images() {
+    local images image digest
+    images=$(chart_images charts/komodor-agent) || return 1
+    images=$(grep '^public.ecr.aws/komodor-public/' <<<"$images" || true)
     [ -n "$images" ] || { echo "ERROR: the chart renders no Komodor images" >&2; return 1; }
 
     for image in $images; do
