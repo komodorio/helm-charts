@@ -61,8 +61,8 @@ silently installing a full agent because someone typed it is the worst outcome h
 
 {{- $allowed := .Values.allowedResources -}}
 {{/*
-Kept on, and deliberately not pinned here: metrics — and customReadAPIGroups, which an operator
-sets per cluster alongside the profile.
+Kept on, and deliberately not pinned here: metrics, karpenter — and customReadAPIGroups, which an
+operator sets per cluster alongside the profile.
 
 node is off, and the thing that makes that safe is not obvious: three ClusterRoles bind the
 agent's single ServiceAccount, and the two metrics ones grant core nodes/pods/namespaces
@@ -120,6 +120,11 @@ workflowTemplates and clusterWorkflowTemplates were already off.
 {{- $off = concat $off (list "authorizationResources" "flowControlResources" "policyResources") -}}
 {{- range $key := $off -}}
 {{- $_ := set $allowed $key false -}}
+{{- end -}}
+
+{{/* --reuse-values from a chart older than this key leaves it missing, which would read as off */}}
+{{- if not (hasKey $allowed "karpenter") -}}
+{{- $_ := set $allowed "karpenter" true -}}
 {{- end -}}
 
 {{- if not (kindIs "map" $allowed.argoWorkflows) -}}
