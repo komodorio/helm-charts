@@ -260,6 +260,7 @@ Relevant values:
 | capabilities.kubectlProxy | object | See sub-values | Configure the komodor kubectl proxy capabilities |
 | capabilities.kubectlProxy.enabled | bool | `false` | Enable the komodor kubectl proxy |
 | capabilities.tasks | object | See sub-values | Configure the agent task capabilities |
+| capabilities.tasks.enabled | bool | `true` | Let the agent run tasks requested by Komodor, such as describe, live resource lists, on-demand logs and metrics, kubectl and Helm commands, HTTP requests, RBAC sync and remote agent restart. Setting it to false turns them off and enforces that with an env var, which remote config cannot override. Do not combine false with an agent image older than the chart default: those cannot register with it set. Pod exec, port-forward, live log streaming and the network and Kubernetes API tunnels are not affected. |
 | capabilities.tasks.httpRequests | object | See sub-values | Configure HTTP request capabilities |
 | capabilities.tasks.httpRequests.skipTlsVerify | bool | `false` | Skip TLS certificate verification for HTTP requests (sets HTTP_REQUESTS_SKIP_TLS_VERIFY environment variable) |
 | capabilities.tunnel | object | See sub-values | Configure the WebSocket tunnel feature |

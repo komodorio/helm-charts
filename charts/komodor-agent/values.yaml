@@ -224,6 +224,8 @@ capabilities:
   # capabilities.tasks -- Configure the agent task capabilities
   # @default -- See sub-values
   tasks:
+    # capabilities.tasks.enabled -- (bool) Let the agent run tasks requested by Komodor, such as describe, live resource lists, on-demand logs and metrics, kubectl and Helm commands, HTTP requests, RBAC sync and remote agent restart. Setting it to false turns them off and enforces that with an env var, which remote config cannot override. Do not combine false with an agent image older than the chart default: those cannot register with it set. Pod exec, port-forward, live log streaming and the network and Kubernetes API tunnels are not affected.
+    enabled: true
     # capabilities.tasks.httpRequests -- Configure HTTP request capabilities
     # @default -- See sub-values
     httpRequests:
