@@ -136,6 +136,23 @@ Two things to know before using one:
   needs, and lowering it is what brings the agent's own memory throttle into reach:
   `--set components.komodorAgent.watcher.resources.limits.memory=2Gi`.
 
+## Pin images by digest
+
+To run exactly the images that we released, add the image digest to the image tag:
+
+```yaml
+components:
+  komodorAgent:
+    watcher:
+      image:
+        tag: <VERSION>@sha256:<DIGEST>
+```
+
+The [release notes](https://github.com/komodorio/helm-charts/releases) list each image with its digest. Copy everything after the image name. To pin all the images, set every `image.tag` value in `values.yaml`, because several components use the same image.
+
+- Update the pinned tags each time you upgrade the chart. If you do not, the old images stay in use.
+- If you mirror the images, use a tool that keeps the digest, such as `crane copy`. `docker pull` and `docker push` can change it.
+
 ## Api Key
 
 The Komodor kubernetes api key can be provided in the helm upgrade command, in the `values.yaml` file or can be taken from an existing kubernetes secret resource.
